@@ -1,0 +1,17 @@
+# Local settings, personal tasks, and generated output
+.env
+.env.*
+!.env.example
+config.local.*
+data/
+output/
+logs/
+*.log
+
+# Development caches
+.venv/
+__pycache__/
+*.py[cod]
+node_modules/
+.DS_Store
+Thumbs.db
