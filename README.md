@@ -68,3 +68,9 @@ Tests cover PNG dimensions, long/overflow tasks, missing weather, and cache isol
 - [Open-Meteo weather API](https://open-meteo.com/en/docs)
 
 Local Git repository only; no GitHub remote is configured.
+
+## KOReader display fix
+
+The native scriptlet was confirmed to draw successfully, but the Kindle Home UI immediately repaints over it. Use `kindle/kindledesk.koplugin` in `/mnt/us/koreader/plugins/` instead. Restart KOReader, then choose **Kindle Desk** in its tools menu. Tap the dashboard to close; hold to refresh. It refreshes every five minutes while KOReader is awake, using the same `kindle-desk/server-url.txt`. A fetch may block input for up to 12 seconds. Sleep settings are unchanged; this is not yet an automatic wake solution.
+
+The plugin was installed over SSH on the user's Kindle. Visual confirmation after restarting KOReader is still required. The original library scriptlet remains a display diagnostic only.
