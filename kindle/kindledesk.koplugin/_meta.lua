@@ -1,5 +1,5 @@
 return {
     name = "kindledesk",
     fullname = "Kindle Desk",
-    description = "Interactive desk dashboard with tasks, weather, notes, and explicit Exit.",
+    description = "Landscape Pokémon desk display with interactive quests, weather, notes, and Exit.",
 }

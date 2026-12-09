@@ -2,6 +2,11 @@ local WidgetContainer = require('ui/widget/container/widgetcontainer')
 local InputContainer = require('ui/widget/container/inputcontainer')
 local FrameContainer = require('ui/widget/container/framecontainer')
 local VerticalGroup = require('ui/widget/verticalgroup')
+local HorizontalGroup = require('ui/widget/horizontalgroup')
+local HorizontalSpan = require('ui/widget/horizontalspan')
+local CenterContainer = require('ui/widget/container/centercontainer')
+local ImageWidget = require('ui/widget/imagewidget')
+local LineWidget = require('ui/widget/linewidget')
 local VerticalSpan = require('ui/widget/verticalspan')
 local TextWidget = require('ui/widget/textwidget')
 local TextBoxWidget = require('ui/widget/textboxwidget')
@@ -59,6 +64,10 @@ end
 local Dashboard = InputContainer:extend{ modal = true, covers_fullscreen = true }
 function Dashboard:init()
     self.page = 1
+    self.previous_rotation = Screen:getRotationMode()
+    if Screen:getWidth() < Screen:getHeight() then
+        Screen:setRotationMode(Screen.DEVICE_ROTATED_CLOCKWISE or 1)
+    end
     self.dimen = Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() }
     self.ges_events = { Tap = { GestureRange:new{ ges = 'tap', range = self.dimen } } }
     self.key_events = { Close = { { 'Back' } } }
@@ -73,60 +82,86 @@ end
 function Dashboard:onTap() return true end
 function Dashboard:rebuild()
     if self[1] then self[1]:free() end
-    local width = self.dimen.w - 32
-    local scale = math.min(self.dimen.w / 600, self.dimen.h / 800)
-    local function text(value, size)
-        return TextWidget:new{ text = tostring(value or ''), face = Font:getFace('cfont', math.floor(size * scale)), max_width = width }
+    local scale = math.min(self.dimen.w / 800, self.dimen.h / 600)
+    local function px(n) return math.floor(n * scale) end
+    local function text(value, size, width)
+        return TextWidget:new{ text = tostring(value or ''), face = Font:getFace('cfont', px(size)), max_width = px(width or 760) }
     end
-    local group = VerticalGroup:new{ align = 'left' }
-    local function add(widget) group[#group + 1] = widget end
-    local function gap(h) add(VerticalSpan:new{ width = math.floor(h * scale) }) end
-    add(text('KINDLE DESK', 17)); gap(10)
-    add(text(self.state.date, 25)); gap(14)
-    add(text(self.state.city, 21)); gap(8)
-    add(TextBoxWidget:new{ text = self.state.weather, face = Font:getFace('cfont', math.floor(23 * scale)), width = width })
-    gap(5); add(text('Weather ' .. (self.state.weather_time or '') .. ' ' .. (self.state.weather_status or ''), 13)); gap(15)
+    local function gap(n) return VerticalSpan:new{ width = px(n) } end
+    local function line(w) return LineWidget:new{ dimen = Geom:new{ w = px(w), h = px(2) }, background = Blitbuffer.COLOR_BLACK } end
+    local function panel(w, h, content)
+        return FrameContainer:new{ width = px(w), height = px(h), padding = px(12), margin = 0,
+            bordersize = px(2), radius = 0, background = Blitbuffer.COLOR_WHITE, content }
+    end
     local tasks, remaining = self.state.tasks, 0
     for _, task in ipairs(tasks) do if not task.done then remaining = remaining + 1 end end
-    self.page_size = self.dimen.h >= self.dimen.w and 5 or 2
+    self.page_size = 4
     local pages = math.max(1, math.ceil(#tasks / self.page_size))
     self.page = math.max(1, math.min(self.page, pages))
-    add(text('TODAY / ' .. remaining .. ' TO DO', 18)); gap(8)
+
+    local left = VerticalGroup:new{ align = 'left' }
+    local function addLeft(w) left[#left + 1] = w end
+    addLeft(text('FIELD CONDITIONS', 13, 222)); addLeft(gap(7))
+    addLeft(text(self.state.city, 22, 222)); addLeft(gap(7))
+    addLeft(TextBoxWidget:new{ text = self.state.weather, face = Font:getFace('cfont', px(18)), width = px(222) })
+    addLeft(gap(6)); addLeft(text((self.state.weather_status ~= '' and self.state.weather_status) or ('Observed ' .. (self.state.weather_time or ''):sub(-5)), 12, 222))
+    addLeft(gap(10)); addLeft(line(222)); addLeft(gap(6))
+    local sprite = '/mnt/us/koreader/plugins/kindledesk.koplugin/assets/pikachu.png'
+    addLeft(CenterContainer:new{ dimen = Geom:new{ w = px(222), h = px(168) },
+        ImageWidget:new{ file = sprite, alpha = true, width = px(160), height = px(160), scale_factor = 0, use_legacy_image_scaling = true } })
+    addLeft(text('PIKACHU  /  No. 025', 19, 222)); addLeft(gap(4))
+    addLeft(text('ELECTRIC · DESK COMPANION', 11, 222))
+
+    local right = VerticalGroup:new{ align = 'left' }
+    local function addRight(w) right[#right + 1] = w end
+    addRight(text("TODAY'S QUESTS", 22, 462)); addRight(gap(5))
+    addRight(text((#tasks - remaining) .. ' / ' .. #tasks .. ' complete   ·   ' .. remaining .. ' remaining', 14, 462))
+    addRight(gap(10)); addRight(line(462)); addRight(gap(4))
     local rows = {}
     for index = (self.page - 1) * self.page_size + 1, math.min(self.page * self.page_size, #tasks) do
         local task = tasks[index]
         rows[#rows + 1] = {
-            { text = task.done and '[x]' or '[ ]', width = math.floor(62 * scale), height = math.floor(43 * scale), callback = function()
+            { text = task.done and '[x]' or '[ ]', width = px(48), height = px(43), font_size = px(19), callback = function()
                 self:mutate{ action = 'set_done', id = task.id, done = not task.done }
             end },
-            { text = task.text, align = 'left', font_size = math.floor(19 * scale), callback = function() self:editTask(task) end },
-            { text = 'Del', width = math.floor(62 * scale), font_size = math.floor(17 * scale), callback = function()
+            { text = task.text, align = 'left', font_size = px(18), font_bold = false, callback = function() self:editTask(task) end },
+            { text = '×', width = px(42), font_size = px(22), callback = function()
                 self.editing = true
-                UIManager:show(ConfirmBox:new{ text = 'Delete this task?\n' .. task.text,
+                UIManager:show(ConfirmBox:new{ text = 'Delete this quest?\n' .. task.text,
                     ok_callback = function() self.editing = false; self:mutate{ action = 'delete', id = task.id } end,
                     cancel_callback = function() self.editing = false end })
             end },
         }
     end
-    if #rows > 0 then add(ButtonTable:new{ width = width, buttons = rows }) else add(text('No tasks yet. Add your first one.', 20)) end
-    gap(6)
-    add(ButtonTable:new{ width = width, buttons = {
-        {
-            { text = '<', enabled = self.page > 1, callback = function() self.page = self.page - 1; self:rebuild() end },
-            { text = self.page .. ' / ' .. pages, enabled = false, callback = function() end },
-            { text = '>', enabled = self.page < pages, callback = function() self.page = self.page + 1; self:rebuild() end },
-            { text = '+ Add', callback = function() self:editTask() end },
-        },
-        {
-            { text = 'Note', callback = function() self:input('Desk note', self.state.note or '', function(value) return self:mutate{ action = 'note', text = value } end) end },
-            { text = 'Refresh', callback = function() self:refresh(true) end },
-            { text = 'Exit', callback = function() self:onClose() end },
-        },
-    } })
-    gap(10); add(text(self.state.note, 18)); gap(8)
-    add(text((self.offline and 'OFFLINE - cached' or 'Synced ' .. (self.state.updated or '')) .. ' | Open-Meteo', 13))
+    local task_area = #rows > 0 and ButtonTable:new{ width = px(462), buttons = rows }
+        or text('A fresh adventure. Add your first quest.', 17, 462)
+    addRight(FrameContainer:new{ width = px(462), height = px(224), padding = 0, margin = 0, bordersize = 0, task_area })
+    addRight(ButtonTable:new{ width = px(462), buttons = { {
+        { text = '<', enabled = self.page > 1, callback = function() self.page = self.page - 1; self:rebuild() end },
+        { text = self.page .. ' / ' .. pages, enabled = false, callback = function() end },
+        { text = '>', enabled = self.page < pages, callback = function() self.page = self.page + 1; self:rebuild() end },
+        { text = '+ Quest', font_size = px(17), callback = function() self:editTask() end },
+    } } })
+    addRight(gap(8)); addRight(text(self.state.note, 16, 462))
+
+    local group = VerticalGroup:new{ align = 'left' }
+    group[#group + 1] = HorizontalGroup:new{
+        text('POKÉ DESK', 30, 290),
+        HorizontalSpan:new{ width = px(40) },
+        text(self.state.date, 17, 460),
+    }
+    group[#group + 1] = gap(12)
+    group[#group + 1] = HorizontalGroup:new{ align = 'top', panel(250, 410, left), HorizontalSpan:new{ width = px(20) }, panel(490, 410, right) }
+    group[#group + 1] = gap(10)
+    group[#group + 1] = ButtonTable:new{ width = px(760), buttons = { {
+        { text = 'Edit note', font_size = px(16), callback = function() self:input('Desk note', self.state.note or '', function(value) return self:mutate{ action = 'note', text = value } end) end },
+        { text = 'Refresh', font_size = px(16), callback = function() self:refresh(true) end },
+        { text = 'Exit', font_size = px(16), callback = function() self:onClose() end },
+    } } }
+    group[#group + 1] = gap(4)
+    group[#group + 1] = text((self.offline and 'OFFLINE · cached data' or 'LAST SYNC ' .. (self.state.updated or '')) .. '     /     Weather by Open-Meteo', 11, 760)
     self[1] = FrameContainer:new{ width = self.dimen.w, height = self.dimen.h,
-        padding = 16, margin = 0, bordersize = 0, background = Blitbuffer.COLOR_WHITE, group }
+        padding = px(20), margin = 0, bordersize = 0, background = Blitbuffer.COLOR_WHITE, group }
     UIManager:setDirty(self, 'full')
 end
 function Dashboard:input(title, initial, save)
@@ -142,7 +177,7 @@ function Dashboard:input(title, initial, save)
     UIManager:show(dialog); dialog:onShowKeyboard()
 end
 function Dashboard:editTask(task)
-    self:input(task and 'Edit task' or 'New task', task and task.text or '', function(value)
+    self:input(task and 'Edit quest' or 'New quest', task and task.text or '', function(value)
         return self:mutate{ action = task and 'edit' or 'add', id = task and task.id or nil, text = value }
     end)
 end
@@ -167,6 +202,7 @@ function Dashboard:onClose() UIManager:close(self); return true end
 function Dashboard:onCloseWidget()
     self.closed = true; UIManager:unschedule(self.tick)
     if self[1] then self[1]:free(); self[1] = nil end
+    if self.previous_rotation ~= nil then Screen:setRotationMode(self.previous_rotation) end
     UIManager:setDirty(nil, 'full')
 end
 local KindleDesk = WidgetContainer:extend{ name = 'kindledesk', is_doc_only = false }

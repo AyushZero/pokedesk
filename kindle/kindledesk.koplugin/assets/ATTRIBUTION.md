@@ -1,0 +1,15 @@
+# Pokémon artwork
+
+`pikachu.png` is the classic monochrome Pikachu sprite distributed by the public
+[PokeAPI sprites repository](https://github.com/PokeAPI/sprites).
+
+Source: https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-i/red-blue/gray/25.png
+
+Pokémon character artwork belongs to its respective owners. This is a personal fan dashboard, not an official Pokémon product.
+
+The file is used unchanged and scaled by KOReader at display time.
+
+An initial built-in image-generation attempt failed with an output moderation error;
+no generated artwork is included. Its prompt was:
+
+> Use case: stylized-concept. Asset type: monochrome mascot illustration for a small e-ink Pokemon desk dashboard, shown at about 220 x 200 pixels. Subject: one cute recognizable Pikachu sitting calmly with a tiny Pokeball beside its feet, full body including ears and lightning tail. Retro handheld-game pixel-art style, bold black pixel outlines, white fill, very limited black-and-white stippled shading. Pure white background, centered compact composition, clear silhouette, minimal empty margins. No text, no border, no scenery, no gradients, no color. Designed to stay legible on a 167dpi black-and-white e-ink display.

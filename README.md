@@ -1,6 +1,6 @@
 # Kindle Desk
 
-Interactive desk dashboard for Kindle 8th generation / Basic 2, firmware 5.16.2.1.1, WinterBreak2 and KOReader. The Kindle now uses native KOReader buttons and text rather than a tappable screenshot. Pokémon remains deferred.
+Interactive desk dashboard for Kindle 8th generation / Basic 2, firmware 5.16.2.1.1, WinterBreak2 and KOReader. The Kindle now uses native KOReader buttons and text rather than a tappable screenshot. The Poké Desk theme opens in 800×600 landscape with a classic Pikachu companion, weather panel, and interactive quest list. Exiting restores the previous reading orientation.
 
 ## Use on the Kindle
 
@@ -8,9 +8,9 @@ Restart KOReader after installing an update. Open **Tools → Kindle Desk**.
 
 - Tap a checkbox to complete or reopen a task.
 - Tap the task text to edit it with the on-screen keyboard.
-- **+ Add** creates a task; **Del** deletes it after confirmation.
+- **+ Quest** creates a task; **×** deletes it after confirmation.
 - Arrow buttons show additional pages of tasks.
-- **Note** edits the desk note.
+- **Edit note** edits the desk note.
 - **Refresh** fetches the latest tasks and weather; **Exit** returns to KOReader.
 - Tapping empty space does nothing. The dashboard refreshes every five minutes while awake.
 
@@ -82,3 +82,9 @@ python dashboard.py render --demo --config config.example.json --todos todos.exa
 - [Open-Meteo weather API](https://open-meteo.com/en/docs)
 
 Local Git repository; no GitHub remote configured.
+
+## Landscape theme
+
+The plugin automatically rotates to landscape while open. Its layout, pagination, blank-space taps, and restoration of the previous orientation have been checked with the Kindle runtime. The artwork is a static companion, not a continuously animated sprite, to suit e-ink refresh behavior.
+
+The source sprite and attribution are in `kindle/kindledesk.koplugin/assets/`. The attempted image-generation prompt and its failed outcome are recorded in `assets/ATTRIBUTION.md`; the installed image comes from PokeAPI.

@@ -52,9 +52,12 @@ try:
         token_for(ROOT / 'data/api-token.txt')
         folder = '/mnt/us/koreader/plugins/kindledesk.koplugin'
         run('mkdir -p ' + folder)
-        files = [(p, folder + '/' + p.name) for p in (ROOT / 'kindle/kindledesk.koplugin').glob('*.lua')]
+        plugin_dir = ROOT / 'kindle/kindledesk.koplugin'
+        files = [(p, folder + '/' + p.relative_to(plugin_dir).as_posix())
+                 for p in plugin_dir.rglob('*') if p.is_file() and p.suffix in ('.lua', '.png')]
         files += [(ROOT / 'data/api-token.txt', '/mnt/us/kindle-desk/api-token.txt')]
         for local, remote in files:
+            run('mkdir -p ' + shlex.quote(remote.rsplit('/', 1)[0]))
             data = local.read_bytes()
             run('cat > ' + shlex.quote(remote + '.new'), data)
             digest = run('md5sum ' + shlex.quote(remote + '.new')).split()[0]
