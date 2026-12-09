@@ -1,58 +1,70 @@
 # Kindle Desk
 
-A personal e-ink desk dashboard for an already-jailbroken Kindle.
+A personal e-ink desk dashboard with date, weather, tasks, and a configurable note. Weather defaults to New Delhi. Pokémon is deferred.
 
-Status: repository and project brief only. No executable dashboard or device installation yet.
+Target: owner-reported Kindle 8th generation, firmware 5.16.2.1.1, WinterBreak2 and KOReader installed. Default image is 600×800; confirm the exact panel before device testing.
 
-## Device
+## Current capabilities
 
-- Kindle 8th generation (reported by owner; exact model and screen dimensions to confirm)
-- Firmware: 5.16.2.1.1
-- Jailbreak: WinterBreak2 (already installed)
-- KOReader: already installed
-- KUAL / scriptlet launch support: to confirm
+Python renders a grayscale PNG. A small HTTP server provides a browser preview that refreshes every five minutes and `/dashboard.png`. Weather from Open-Meteo is cached for 15 minutes. Observation time and offline/cache status are visible. Tasks are editable JSON.
 
-## Terminology
+The Kindle scriptlet fetches and displays one image per launch through installed FBInk. **The device adapter is untested on hardware.** Native UI or sleep may overwrite it. Automatic Kindle wake, exclusive fullscreen ownership, touch controls, and battery behavior are not implemented. The displayed time is a render timestamp, not a ticking clock. A reachable computer must remain on for live updates.
 
-The project is a **Kindle desk dashboard**, a homebrew application. A **scriptlet** is a valid Kindle term for a launchable script; a **KUAL extension** is an alternative launcher integration. The launch method depends on what works on this device. KOReader is the installed reading application, not the jailbreak.
+## Windows setup
 
-## Initial scope
+Run in this directory:
 
-- Readable to-do list
-- Local weather, with an explicit last-updated time
-- Date and optional clock
-- High-contrast layout appropriate for e-ink
-- Manual launch and a clear way to return to reading
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -r requirements.txt
+Copy-Item config.example.json config.local.json
+New-Item -ItemType Directory -Force data
+Copy-Item todos.example.json data/todos.json
+.\.venv\Scripts\python dashboard.py render --demo
+.\.venv\Scripts\python dashboard.py serve --bind 0.0.0.0
+```
 
-Pokémon sprites, character artwork, and animations are deferred until explicitly requested.
+Open http://localhost:8080 on your computer. Stop with Ctrl+C. Omit `--demo` for live weather. An offline preview without copying configuration:
 
-## Proposed approach (not implemented)
+```powershell
+python dashboard.py render --demo --config config.example.json --todos todos.example.json
+```
 
-Start with a static dashboard image to verify sizing and legibility. Then add to-do data and weather. One possible architecture is a computer or home server rendering a grayscale image, with the Kindle periodically fetching and displaying it. This requires that host to remain reachable. An on-device alternative should be considered if standalone operation matters more.
+Edit `config.local.json` for city label, coordinates, timezone, temperature unit, dimensions, font path, and note. Changing the city label does not geocode it: also change coordinates. Edit `data/todos.json` for tasks and their `done` flags. Each image request reloads these files. The first six tasks are displayed with an overflow count; put priorities first. Personal data, configuration, caches, and output are git-ignored.
 
-Confirm the hosting preference before committing to either architecture. Use a slow refresh cadence suitable for weather and tasks; a second-by-second clock is unnecessary. Decide sleep/wake behavior only after confirming the available device tools. Preserve the last successful display when an update fails and show stale-data timestamps.
+The default server binding is localhost. `--bind 0.0.0.0` exposes the read-only dashboard to your LAN without authentication. Use a trusted private network; allow the port through Windows Firewall only if needed. Only the preview and image routes are served. Do not forward this port to the internet.
 
-## Next decisions
+## Kindle installation: manual refresh
 
-1. Confirm whether to implement now or only prepare this repository.
-2. Confirm the exact Kindle model and working launch method (how KOReader opens).
-3. Choose standalone operation or a computer/home-server companion.
-4. Choose weather city, units, and portrait/landscape orientation.
-5. Choose a to-do source: a local file is a simple first version; service integrations can follow.
+Scriptlet is the correct term. The current KindleModding homebrew guide describes KUAL as obsolete and recommends library-launchable `.sh` files. This project uses scriptlets and leaves KOReader intact.
 
-## Milestones
+1. Connect Kindle over USB and create `kindle-desk` at the visible storage root.
+2. Copy `kindle/server-url.example.txt` into it as `server-url.txt`.
+3. Set the first line to `http://YOUR-PC-LAN-IP:8080/dashboard.png`. Find the Wi-Fi IPv4 address with `ipconfig`; localhost would point to the Kindle itself.
+4. Copy `kindle/Kindle Desk.sh` into `documents`. Preserve LF line endings; Git is configured accordingly.
+5. Safely eject, connect both devices to the same Wi-Fi, start the host server, leave KOReader, and open **Kindle Desk** from the native library.
+6. Relaunch for another image. Normal navigation or sleep/wake returns to the native UI. No framework services or sleep settings are changed.
 
-1. Static layout preview using sample data.
-2. Manual display on the Kindle and return-to-reader verification.
-3. Weather and to-do data with visible freshness and failure handling.
-4. Periodic refresh and measured sleep/battery behavior.
-5. Optional character sprite, only after requested.
+Requires working scriptlet support, image-capable FBInk, and curl or wget. No binaries, hotfixes, or firmware changes are installed. If the script does not appear, consult the current scriptlet guide.
 
-No firmware changes, jailbreak installation, or automated device deployment are part of the scaffold.
+Inspect `kindle-desk/dashboard.log` over USB if it fails. Failed downloads preserve the previous PNG. If reboot interrupted a refresh, remove the empty `kindle-desk/refresh.lock` directory before retrying. If the image flashes and disappears, record that behavior: fullscreen/UI ownership is the next hardware integration step.
+
+To uninstall, remove the copied scriptlet and `kindle-desk` folder. No system changes need undoing.
+
+## Checks and next steps
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+Tests cover PNG dimensions, long/overflow tasks, missing weather, and cache isolation after a location change. Next: validate launch, rendering, and return-to-reader on the actual Kindle, then implement unattended refresh and power management based on its available tools. Do not assume the current script is a persistent screensaver.
 
 ## References
 
-- [Official WinterBreak2 guide](https://kindlemodding.org/jailbreaking/WinterBreak2/) — identifies the jailbreak and uses the term scriptlets.
-- [Existing KUAL/eips dashboard example](https://github.com/AstroAnmol/kindle-trmnl-dashboard) — architecture reference, not a verified compatibility guarantee for this device.
+- [Current KindleModding homebrew guide](https://github.com/KindleModding/kindlemodding.github.io/blob/main/content/jailbreaking/whats-next/installing-homebrew.md)
+- [Scriptlet developer guide](https://kindlemodding.org/kindle-dev/scriptlets.html)
+- [WinterBreak2](https://kindlemodding.org/jailbreaking/WinterBreak2/)
+- [FBInk](https://github.com/NiLuJe/FBInk)
+- [Open-Meteo weather API](https://open-meteo.com/en/docs)
 
-This repository is local. No GitHub remote has been created.
+Local Git repository only; no GitHub remote is configured.

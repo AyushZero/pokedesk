@@ -1,0 +1,12 @@
+{
+  "city": "New Delhi",
+  "latitude": 28.6139,
+  "longitude": 77.2090,
+  "timezone": "Asia/Kolkata",
+  "temperature_unit": "celsius",
+  "width": 600,
+  "height": 800,
+  "weather_cache_minutes": 15,
+  "font_path": "",
+  "note": "One thing at a time."
+}
