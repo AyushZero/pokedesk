@@ -188,8 +188,10 @@ def main():
             self.wfile.write(body)
 
     print(f'Kindle Desk: http://{args.bind}:{args.port} (Ctrl+C to stop)')
+    from desk_api import handler
+    print('Browser pairing key: data/api-token.txt')
     try:
-        HTTPServer((args.bind, args.port), Handler).serve_forever()
+        HTTPServer((args.bind, args.port), handler(Handler, args)).serve_forever()
     except KeyboardInterrupt:
         pass
 
