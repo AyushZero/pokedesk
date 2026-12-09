@@ -22,6 +22,7 @@ local Blitbuffer = require('ffi/blitbuffer')
 local Screen = require('device').screen
 local json = require('json')
 local BASE = '/mnt/us/kindle-desk/'
+local Theme = dofile('/mnt/us/koreader/plugins/kindledesk.koplugin/theme.lua')
 local function quote(s) return "'" .. s:gsub("'", "'\\''") .. "'" end
 local function read(path)
     local f = io.open(path, 'r')
@@ -64,6 +65,8 @@ end
 local Dashboard = InputContainer:extend{ modal = true, covers_fullscreen = true }
 function Dashboard:init()
     self.page = 1
+    self.companion_index = tonumber(read(BASE .. 'companion.txt')) or 1
+    self.companion_index = math.max(1, math.min(#Theme.companions, math.floor(self.companion_index)))
     self.previous_rotation = Screen:getRotationMode()
     if Screen:getWidth() < Screen:getHeight() then
         Screen:setRotationMode(Screen.DEVICE_ROTATED_CLOCKWISE or 1)
@@ -74,12 +77,24 @@ function Dashboard:init()
     self:rebuild()
     self.tick = function()
         if self.closed then return end
-        if not self.editing then self:refresh(false) end
+        if not self.editing then self:nextCompanion(false); self:refresh(false) end
         if not self.closed then UIManager:scheduleIn(300, self.tick) end
     end
     UIManager:scheduleIn(300, self.tick)
 end
-function Dashboard:onTap() return true end
+function Dashboard:nextCompanion(repaint)
+    self.companion_index = self.companion_index % #Theme.companions + 1
+    write(BASE .. 'companion.txt', tostring(self.companion_index))
+    if repaint ~= false then self:rebuild() end
+end
+function Dashboard:onTap(_, gesture)
+    local r = self.sprite_hit and self.sprite_hit.hit_rect
+    local pos = gesture and gesture.pos
+    if r and pos and pos.x >= r.x and pos.x < r.x+r.w and pos.y >= r.y and pos.y < r.y+r.h then
+        self:nextCompanion(true)
+    end
+    return true
+end
 function Dashboard:rebuild()
     if self[1] then self[1]:free() end
     local scale = math.min(self.dimen.w / 800, self.dimen.h / 600)
@@ -95,28 +110,34 @@ function Dashboard:rebuild()
     end
     local tasks, remaining = self.state.tasks, 0
     for _, task in ipairs(tasks) do if not task.done then remaining = remaining + 1 end end
-    self.page_size = 4
+    self.page_size = 3
     local pages = math.max(1, math.ceil(#tasks / self.page_size))
     self.page = math.max(1, math.min(self.page, pages))
 
+    local companion = Theme.companions[self.companion_index]
     local left = VerticalGroup:new{ align = 'left' }
     local function addLeft(w) left[#left + 1] = w end
-    addLeft(text('FIELD CONDITIONS', 13, 222)); addLeft(gap(7))
-    addLeft(text(self.state.city, 22, 222)); addLeft(gap(7))
-    addLeft(TextBoxWidget:new{ text = self.state.weather, face = Font:getFace('cfont', px(18)), width = px(222) })
+    addLeft(HorizontalGroup:new{ text('OVERWORLD WEATHER', 13, 184), HorizontalSpan:new{width=px(8)}, Theme.Weather:new{condition=self.state.weather} }); addLeft(gap(1))
+    addLeft(text(self.state.city, 21, 222)); addLeft(gap(5))
+    addLeft(TextBoxWidget:new{ text = self.state.weather, face = Font:getFace('cfont', px(17)), width = px(222) })
     addLeft(gap(6)); addLeft(text((self.state.weather_status ~= '' and self.state.weather_status) or ('Observed ' .. (self.state.weather_time or ''):sub(-5)), 12, 222))
-    addLeft(gap(10)); addLeft(line(222)); addLeft(gap(6))
-    local sprite = '/mnt/us/koreader/plugins/kindledesk.koplugin/assets/pikachu.png'
-    addLeft(CenterContainer:new{ dimen = Geom:new{ w = px(222), h = px(168) },
-        ImageWidget:new{ file = sprite, alpha = true, width = px(160), height = px(160), scale_factor = 0, use_legacy_image_scaling = true } })
-    addLeft(text('PIKACHU  /  No. 025', 19, 222)); addLeft(gap(4))
-    addLeft(text('ELECTRIC · DESK COMPANION', 11, 222))
+    addLeft(gap(6)); addLeft(line(222)); addLeft(gap(4))
+    local sprite = '/mnt/us/koreader/plugins/kindledesk.koplugin/assets/' .. companion.file
+    self.sprite_hit = CenterContainer:new{ dimen = Geom:new{ w = px(222), h = px(116) },
+        ImageWidget:new{ file = sprite, alpha = true, width = px(112), height = px(112), scale_factor = 0, use_legacy_image_scaling = true } }
+    self.sprite_hit.paintTo = function(widget, bb, x, y)
+        widget.hit_rect = { x=x, y=y, w=widget.dimen.w, h=widget.dimen.h }
+        CenterContainer.paintTo(widget, bb, x, y)
+    end
+    addLeft(self.sprite_hit)
+    addLeft(text(companion.name .. '  /  No. ' .. string.format('%03d', companion.id), 18, 222)); addLeft(gap(3))
+    addLeft(text(companion.kind .. ' · TAP TO SWITCH', 10, 222))
 
     local right = VerticalGroup:new{ align = 'left' }
     local function addRight(w) right[#right + 1] = w end
-    addRight(text("TODAY'S QUESTS", 22, 462)); addRight(gap(5))
+    addRight(text("TRAINER QUEST LOG", 21, 462)); addRight(gap(4))
     addRight(text((#tasks - remaining) .. ' / ' .. #tasks .. ' complete   ·   ' .. remaining .. ' remaining', 14, 462))
-    addRight(gap(10)); addRight(line(462)); addRight(gap(4))
+    addRight(gap(7)); addRight(Theme.Progress:new{ width=px(462), fraction=#tasks > 0 and (#tasks-remaining)/#tasks or 0 }); addRight(gap(4))
     local rows = {}
     for index = (self.page - 1) * self.page_size + 1, math.min(self.page * self.page_size, #tasks) do
         local task = tasks[index]
@@ -135,28 +156,30 @@ function Dashboard:rebuild()
     end
     local task_area = #rows > 0 and ButtonTable:new{ width = px(462), buttons = rows }
         or text('A fresh adventure. Add your first quest.', 17, 462)
-    addRight(FrameContainer:new{ width = px(462), height = px(224), padding = 0, margin = 0, bordersize = 0, task_area })
+    addRight(FrameContainer:new{ width = px(462), height = px(168), padding = 0, margin = 0, bordersize = 0, task_area })
     addRight(ButtonTable:new{ width = px(462), buttons = { {
         { text = '<', enabled = self.page > 1, callback = function() self.page = self.page - 1; self:rebuild() end },
         { text = self.page .. ' / ' .. pages, enabled = false, callback = function() end },
         { text = '>', enabled = self.page < pages, callback = function() self.page = self.page + 1; self:rebuild() end },
         { text = '+ Quest', font_size = px(17), callback = function() self:editTask() end },
     } } })
-    addRight(gap(8)); addRight(text(self.state.note, 16, 462))
+    addRight(gap(5)); addRight(text(self.state.note, 14, 462))
 
     local group = VerticalGroup:new{ align = 'left' }
     group[#group + 1] = HorizontalGroup:new{
-        text('POKÉ DESK', 30, 290),
+        text('POKÉ DESK', 27, 290),
         HorizontalSpan:new{ width = px(40) },
-        text(self.state.date, 17, 460),
+        text(self.state.date, 16, 460),
     }
-    group[#group + 1] = gap(12)
-    group[#group + 1] = HorizontalGroup:new{ align = 'top', panel(250, 410, left), HorizontalSpan:new{ width = px(20) }, panel(490, 410, right) }
-    group[#group + 1] = gap(10)
+    group[#group + 1] = gap(8)
+    group[#group + 1] = HorizontalGroup:new{ align = 'top', panel(250, 340, left), HorizontalSpan:new{ width = px(20) }, panel(490, 340, right) }
+    group[#group + 1] = gap(6)
+    group[#group + 1] = Theme.Scene:new{ width=px(760), height=px(82), biome=companion.biome, caption=companion.place .. '  /  ' .. companion.name }
+    group[#group + 1] = gap(4)
     group[#group + 1] = ButtonTable:new{ width = px(760), buttons = { {
-        { text = 'Edit note', font_size = px(16), callback = function() self:input('Desk note', self.state.note or '', function(value) return self:mutate{ action = 'note', text = value } end) end },
-        { text = 'Refresh', font_size = px(16), callback = function() self:refresh(true) end },
-        { text = 'Exit', font_size = px(16), callback = function() self:onClose() end },
+        { text = 'Trainer note', font_size = px(15), callback = function() self:input('Desk note', self.state.note or '', function(value) return self:mutate{ action = 'note', text = value } end) end },
+        { text = 'Update / encounter', font_size = px(15), callback = function() self:nextCompanion(false); self:refresh(true) end },
+        { text = 'Leave camp', font_size = px(15), callback = function() self:onClose() end },
     } } }
     group[#group + 1] = gap(4)
     group[#group + 1] = text((self.offline and 'OFFLINE · cached data' or 'LAST SYNC ' .. (self.state.updated or '')) .. '     /     Weather by Open-Meteo', 11, 760)

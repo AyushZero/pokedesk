@@ -10,8 +10,8 @@ Restart KOReader after installing an update. Open **Tools → Kindle Desk**.
 - Tap the task text to edit it with the on-screen keyboard.
 - **+ Quest** creates a task; **×** deletes it after confirmation.
 - Arrow buttons show additional pages of tasks.
-- **Edit note** edits the desk note.
-- **Refresh** fetches the latest tasks and weather; **Exit** returns to KOReader.
+- **Trainer note** edits the desk note.
+- **Update / encounter** fetches tasks and weather and changes the companion; **Leave camp** returns to KOReader.
 - Tapping empty space does nothing. The dashboard refreshes every five minutes while awake.
 
 Tasks and the note save to the PC immediately. The PC server and Wi-Fi connection must be available for edits. When disconnected, the Kindle can show its last synced data with an OFFLINE label; failed edits are reported rather than queued. A request can block touch input for up to 16 seconds on a network failure. KOReader's sleep settings are unchanged: scheduled wake and unattended power management are not implemented.
@@ -88,3 +88,13 @@ Local Git repository; no GitHub remote configured.
 The plugin automatically rotates to landscape while open. Its layout, pagination, blank-space taps, and restoration of the previous orientation have been checked with the Kindle runtime. The artwork is a static companion, not a continuously animated sprite, to suit e-ink refresh behavior.
 
 The source sprite and attribution are in `kindle/kindledesk.koplugin/assets/`. The attempted image-generation prompt and its failed outcome are recorded in `assets/ATTRIBUTION.md`; the installed image comes from PokeAPI.
+
+## Rotating companions and biomes
+
+Tap the Pokémon image to meet the next companion. The 12-member collection cycles without immediate repeats: Pikachu, Squirtle, Bulbasaur, Charmander, Jigglypuff, Psyduck, Eevee, Mewtwo, Snorlax, Dratini, Meowth, and Mew. The last selection is saved on the Kindle in `kindle-desk/companion.txt`.
+
+The five-minute update also advances the companion while the dashboard is open and awake. It waits while a task editor or confirmation is open. Tapping the companion works offline because every sprite is installed locally.
+
+Each companion has an associated grassland, forest, beach, or cave battle scene. Terrain is drawn by native pixel graphics in `theme.lua`. Weather has a condition icon, and the Trainer Quest Log uses a game-style completion bar. Tasks retain all add, edit, completion, and delete controls; there are three tasks per page.
+
+Native checks in `tests/native_biomes.lua` render all twelve sprites and four biome previews, check bounds, exercise companion taps and timed cycling, confirm blank taps do nothing, and check orientation restoration. Run on the Kindle from the KOReader directory with its LuaJIT runtime; this writes preview images but preserves the selected companion and tasks.

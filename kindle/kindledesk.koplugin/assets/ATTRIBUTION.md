@@ -13,3 +13,8 @@ An initial built-in image-generation attempt failed with an output moderation er
 no generated artwork is included. Its prompt was:
 
 > Use case: stylized-concept. Asset type: monochrome mascot illustration for a small e-ink Pokemon desk dashboard, shown at about 220 x 200 pixels. Subject: one cute recognizable Pikachu sitting calmly with a tiny Pokeball beside its feet, full body including ears and lightning tail. Retro handheld-game pixel-art style, bold black pixel outlines, white fill, very limited black-and-white stippled shading. Pure white background, centered compact composition, clear silhouette, minimal empty margins. No text, no border, no scenery, no gradients, no color. Designed to stay legible on a 167dpi black-and-white e-ink display.
+
+
+Additional unchanged sprites use the same PokeAPI generation-i/red-blue/gray source directory, with IDs 1, 4, 7, 39, 52, 54, 133, 143, 147, 150, and 151. The filename is the Pokémon ID followed by `.png`.
+
+Grass, forest, beach, and cave scenery and weather icons are original code-drawn pixel graphics in `theme.lua`; they are not extracted game backgrounds.
