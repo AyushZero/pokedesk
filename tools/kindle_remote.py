@@ -9,6 +9,7 @@ import shlex
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import paramiko
+from PIL import Image
 from desk_api import token_for
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -53,6 +54,12 @@ try:
         Path(local).write_bytes(data)
         print('Downloaded ' + Path(local).name)
     if args.deploy:
+        sleep_image = ROOT / 'bg.png'
+        if sleep_image.exists():
+            with Image.open(sleep_image) as image:
+                if image.format != 'PNG':
+                    raise ValueError('bg.png must be a PNG image')
+                image.verify()
         token_for(ROOT / 'data/api-token.txt')
         plugin_dir = ROOT / 'kindle/kindledesk.koplugin'
         files = [p for p in plugin_dir.rglob('*') if p.is_file() and p.suffix in ('.lua', '.png', '.ttf', '.txt')]
@@ -77,6 +84,14 @@ try:
         secret = (ROOT / 'data/api-token.txt').read_bytes()
         run('cat > /mnt/us/kindle-desk/api-token.txt', secret)
         assert run('md5sum /mnt/us/kindle-desk/api-token.txt').split()[0] == hashlib.md5(secret).hexdigest()
+        if sleep_image.exists():
+            destination = '/mnt/us/kindle-desk/screensaver/bg.png'
+            run('mkdir -p /mnt/us/kindle-desk/screensaver')
+            image_bytes = sleep_image.read_bytes()
+            run('cat > ' + destination + '.tmp', image_bytes)
+            assert run('md5sum ' + destination + '.tmp').split()[0] == hashlib.md5(image_bytes).hexdigest()
+            run('mv ' + destination + '.tmp ' + destination)
+            print('Installed local bg.png as the sleep image (not published to Git).')
         assert stage.startswith('/mnt/us/kindle-desk/deploy-') and len(stage.rsplit('-', 1)[-1]) == 32
         run('rm -rf ' + shlex.quote(stage))
         print(f'Installed {len(files)} verified plugin files; collection and tasks preserved.')

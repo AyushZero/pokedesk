@@ -48,6 +48,12 @@ local ok,err=xpcall(function()
         error('Missing control '..id)
     end
     paint('encounter')
+    -- Verify the new touch target without suspending this test process.
+    local old_sleep=view.sleep
+    local sleep_requested=false
+    view.sleep=function() sleep_requested=true end
+    tap('sleep'); assert(sleep_requested,'Sleep button failed')
+    view.sleep=old_sleep
     tap('catch'); assert(#view.game.data.caught==1 and view.game:has(25))
     assert(Game.open(test_path,Theme.companions).data.caught[1]==25,'Catch not persisted')
     view:catch(); assert(#view.game.data.caught==1,'Duplicate catch')

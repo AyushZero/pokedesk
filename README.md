@@ -25,6 +25,13 @@ After updating, restart KOReader and open **Tools → Pokétch** (formerly Kindl
 - **Quests:** tap a Poké Ball to complete/reopen a task. A filled top means complete. Tap the text to edit, **x** to delete with confirmation, **+ Quest** to add, or **Note** to edit the trainer note. Five tasks per page.
 - **Party:** caught Pokémon, six per page. Tap a member to visit it on the Encounter screen. The collection includes **1,025 species across nine generations** (one default form per species).
 - The small **X** at the top exits and restores the previous reading orientation. Blank space and terrain do not close the app.
+- **Sleep:** displays your own full-screen image and suspends the Kindle. Wake with the physical power button to return to PokéDesk. This uses real sleep, not an image viewer left running.
+
+### Your sleep image
+
+Place your PNG at `kindle-desk/screensaver/bg.png` on Kindle storage (create the folder if needed). Keep only that image in the folder. For SSH deployment, place `bg.png` in this PC repository's root; the deploy helper validates and copies it automatically. The personal image is excluded from Git and the public repository.
+
+Tap **SLEEP** in the top bar. The first tap configures KOReader's standard screensaver to use that folder, with no added message and automatic rotation/cropping to fill the display. These settings also apply when sleeping with the power button while KOReader is running. Wake returns to the dashboard. Replace `bg.png` to change the picture; KOReader's screensaver settings can restore another sleep style. Full shutdown and sleeping outside KOReader are not controlled by this plugin.
 
 A new encounter appears on the five-minute update while open and awake. Encounters favor uncaught species and never repeat the current Pokémon immediately. Edits and confirmation dialogs pause that update. The Encounter clock repaints once a minute. This is not continuous animation.
 

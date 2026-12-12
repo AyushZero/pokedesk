@@ -61,8 +61,9 @@ function Draw.paint(view,bb,origin_x,origin_y)
     rect(0,0,800,600,white)
     ball(22,19,24,true)
     label('POKETCH',60,20,20,220,'title')
-    label(os.date('!%a %d %b',shifted):upper(),400,18,24,240)
-    if view.offline then label('OFFLINE',634,22,17,90) end
+    label(os.date('!%a %d %b',shifted):upper(),310,18,24,180)
+    if view.offline then label('OFFLINE',500,22,17,90) end
+    button('sleep','SLEEP',600,12,124,38,function() view:sleep() end)
     button('exit','X',740,12,44,38,function() view:onClose() end)
     local tabs={{'encounter','ENCOUNTER'},{'weather','WEATHER'},{'quests','QUESTS'},{'party','PARTY'}}
     for i,tab in ipairs(tabs) do

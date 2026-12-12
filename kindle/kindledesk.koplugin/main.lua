@@ -7,6 +7,7 @@ local UIManager = require('ui/uimanager')
 local Geom = require('ui/geometry')
 local GestureRange = require('ui/gesturerange')
 local Screen = require('device').screen
+local Device = require('device')
 local json = require('json')
 local BASE = '/mnt/us/kindle-desk/'
 local Theme = dofile('/mnt/us/koreader/plugins/kindledesk.koplugin/theme.lua')
@@ -87,6 +88,26 @@ function Dashboard:onTap(_,gesture)
     return true
 end
 function Dashboard:switch(tab) self.tab=tab; self:rebuild() end
+function Dashboard:sleep()
+    local image=BASE..'screensaver/bg.png'
+    local f=io.open(image,'rb')
+    if not f then message('Sleep image missing. Copy bg.png into kindle-desk/screensaver on the Kindle.'); return false end
+    f:close()
+    if not Device:supportsScreensaver() or not UIManager.event_handlers.Suspend then
+        message('Custom sleep images are not supported by this KOReader/device configuration.'); return false
+    end
+    -- Use KOReader's normal screensaver and power-management path. The e-ink
+    -- panel retains the image while suspended; no laptop or repaint loop is needed.
+    local settings={
+        screensaver_type='random_image', screensaver_dir=BASE..'screensaver',
+        screensaver_show_message=false, screensaver_delay='disable',
+        screensaver_stretch_images=false, screensaver_images_crop_to_fit=true,
+        screensaver_rotate_auto_for_best_fit=true, screensaver_img_background='white',
+    }
+    for key,value in pairs(settings) do G_reader_settings:saveSetting(key,value) end
+    UIManager:suspend()
+    return true
+end
 function Dashboard:nextCompanion(repaint)
     local ok,err=self.game:next()
     if not ok then message(err) end
