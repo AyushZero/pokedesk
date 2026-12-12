@@ -4,20 +4,7 @@ local BB = require('ffi/blitbuffer')
 local TextWidget = require('ui/widget/textwidget')
 local Font = require('ui/font')
 local Theme = {}
-Theme.companions = {
-    { id=25, name='PIKACHU', kind='ELECTRIC', biome='grass', place='VIRIDIAN MEADOW', file='pikachu.png' },
-    { id=7, name='SQUIRTLE', kind='WATER', biome='beach', place='CERULEAN COAST', file='7.png' },
-    { id=1, name='BULBASAUR', kind='GRASS / POISON', biome='forest', place='VIRIDIAN FOREST', file='1.png' },
-    { id=4, name='CHARMANDER', kind='FIRE', biome='cave', place='EMBER CAVERN', file='4.png' },
-    { id=39, name='JIGGLYPUFF', kind='NORMAL / FAIRY', biome='grass', place='MOONLIT MEADOW', file='39.png' },
-    { id=54, name='PSYDUCK', kind='WATER', biome='beach', place='SLOWPOKE SHORE', file='54.png' },
-    { id=133, name='EEVEE', kind='NORMAL', biome='forest', place='VERDANT TRAIL', file='133.png' },
-    { id=150, name='MEWTWO', kind='PSYCHIC', biome='cave', place='CERULEAN CAVE', file='150.png' },
-    { id=143, name='SNORLAX', kind='NORMAL', biome='grass', place='ROUTE 12', file='143.png' },
-    { id=147, name='DRATINI', kind='DRAGON', biome='beach', place='SAFARI LAGOON', file='147.png' },
-    { id=52, name='MEOWTH', kind='NORMAL', biome='forest', place='ROUTE 5', file='52.png' },
-    { id=151, name='MEW', kind='PSYCHIC', biome='cave', place='ANCIENT GROTTO', file='151.png' },
-}
+Theme.companions = dofile('/mnt/us/koreader/plugins/kindledesk.koplugin/companions.lua')
 -- Original code-drawn pixel scenery: crisp at e-ink resolution, no image download at runtime.
 local Scene = Widget:extend{}
 function Scene:init() self.dimen = Geom:new{ w=self.width, h=self.height } end

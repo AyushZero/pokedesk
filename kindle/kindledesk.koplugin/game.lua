@@ -3,7 +3,7 @@ local json = require('json')
 local Game = {}
 Game.__index = Game
 function Game.open(path, companions, initial_index)
-    local self = setmetatable({path=path, companions=companions}, Game)
+    local self = setmetatable({path=path, companions=companions, rng=math.max(1,os.time()%2147483647)}, Game)
     self.data = {version=1, index=initial_index or 1, caught={}}
     local f = io.open(path,'r')
     if f then
@@ -44,7 +44,20 @@ function Game:select(index)
     if type(index)~='number' or index<1 or index>#self.companions or index%1~=0 then return false,'Unknown companion.' end
     return self:save{version=1,index=index,caught=self.data.caught}
 end
-function Game:next() return self:select(self.data.index % #self.companions + 1) end
+function Game:next()
+    if #self.companions < 2 then return true end
+    local known, pool = {}, {}
+    for _, id in ipairs(self.data.caught) do known[id]=true end
+    for index, pokemon in ipairs(self.companions) do
+        if index~=self.data.index and not known[pokemon.id] then pool[#pool+1]=index end
+    end
+    if #pool==0 then
+        for index=1,#self.companions do if index~=self.data.index then pool[#pool+1]=index end end
+    end
+    -- Local RNG avoids changing KOReader's global random state.
+    self.rng=(self.rng*48271)%2147483647
+    return self:select(pool[self.rng % #pool + 1])
+end
 function Game:catch()
     local current=self.companions[self.data.index]
     if self:has(current.id) then return true,'Already caught' end

@@ -18,3 +18,6 @@ no generated artwork is included. Its prompt was:
 Additional unchanged sprites use the same PokeAPI generation-i/red-blue/gray source directory, with IDs 1, 4, 7, 39, 52, 54, 133, 143, 147, 150, and 151. The filename is the Pokémon ID followed by `.png`.
 
 Grass, forest, beach, and cave scenery and weather icons are original code-drawn pixel graphics in `theme.lua`; they are not extracted game backgrounds.
+
+
+The expanded roster contains 1,025 species from PokeAPI. For IDs 1–151, sprites use `sprites/pokemon/versions/generation-i/red-blue/gray/{id}.png` (ID 25 is stored locally as `pikachu.png`). Later species use their default Pokémon sprite from `sprites/pokemon/{default_pokemon_id}.png`. The sprites are stored unchanged; the Kindle renders them in grayscale. Names and types are generated from https://github.com/PokeAPI/pokeapi/tree/master/data/v2/csv by `tools/build_roster.py`. Alternate forms are not separate collection entries.

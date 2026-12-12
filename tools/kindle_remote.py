@@ -1,6 +1,9 @@
 """Task-local SSH helper. Requires pip install paramiko and an existing known_hosts file."""
 import argparse
 import hashlib
+import io
+import tarfile
+import uuid
 from pathlib import Path
 import shlex
 import sys
@@ -13,6 +16,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('host')
 parser.add_argument('--deploy', action='store_true')
 parser.add_argument('--command')
+parser.add_argument('--timeout', type=int, default=30)
 parser.add_argument('--put', nargs=2, metavar=('LOCAL', 'REMOTE'))
 parser.add_argument('--get', nargs=2, metavar=('REMOTE', 'LOCAL'))
 args = parser.parse_args()
@@ -23,7 +27,7 @@ client.connect(args.host, port=2222, username='root', password='',
 
 
 def run(command, data=None):
-    stdin, stdout, stderr = client.exec_command(command, timeout=30)
+    stdin, stdout, stderr = client.exec_command(command, timeout=args.timeout)
     if data is not None:
         stdin.write(data)
         stdin.flush()
@@ -50,23 +54,32 @@ try:
         print('Downloaded ' + Path(local).name)
     if args.deploy:
         token_for(ROOT / 'data/api-token.txt')
-        folder = '/mnt/us/koreader/plugins/kindledesk.koplugin'
-        run('mkdir -p ' + folder)
         plugin_dir = ROOT / 'kindle/kindledesk.koplugin'
-        files = [(p, folder + '/' + p.relative_to(plugin_dir).as_posix())
-                 for p in plugin_dir.rglob('*') if p.is_file() and p.suffix in ('.lua', '.png', '.ttf', '.txt')]
-        files += [(ROOT / 'data/api-token.txt', '/mnt/us/kindle-desk/api-token.txt')]
-        for local, remote in files:
-            run('mkdir -p ' + shlex.quote(remote.rsplit('/', 1)[0]))
-            data = local.read_bytes()
-            run('cat > ' + shlex.quote(remote + '.new'), data)
-            digest = run('md5sum ' + shlex.quote(remote + '.new')).split()[0]
-            if digest != hashlib.md5(data).hexdigest():
-                raise RuntimeError('Upload checksum mismatch: ' + local.name)
-            if remote.endswith('.lua'):
-                run("cd /mnt/us/koreader && ./luajit -e 'assert(loadfile([[" + remote + ".new]]))'")
-            run('mv ' + shlex.quote(remote + '.new') + ' ' + shlex.quote(remote))
-            print('Installed and verified: ' + local.name)
+        files = [p for p in plugin_dir.rglob('*') if p.is_file() and p.suffix in ('.lua', '.png', '.ttf', '.txt')]
+        stage = '/mnt/us/kindle-desk/deploy-' + uuid.uuid4().hex
+        archive = io.BytesIO()
+        manifest, lua_files = [], []
+        with tarfile.open(fileobj=archive, mode='w:gz') as package:
+            for local in files:
+                relative = 'kindledesk.koplugin/' + local.relative_to(plugin_dir).as_posix()
+                package.add(local, arcname=relative, recursive=False)
+                manifest.append(hashlib.md5(local.read_bytes()).hexdigest() + '  ' + relative)
+                if local.suffix == '.lua':
+                    lua_files.append(stage + '/' + relative)
+        run('mkdir -p ' + shlex.quote(stage))
+        run('tar -xzf - -C ' + shlex.quote(stage), archive.getvalue())
+        run('cat > ' + stage + '/manifest', ('\n'.join(manifest) + '\n').encode())
+        run('cat > ' + stage + '/lua-files', ('\n'.join(lua_files) + '\n').encode())
+        run('cd ' + stage + ' && md5sum -c manifest')
+        run("cd /mnt/us/koreader && ./luajit -e 'for file in io.lines([[" + stage + "/lua-files]]) do assert(loadfile(file)) end'")
+        # All staged files are verified before replacing plugin files. Personal state is outside this directory.
+        run('mkdir -p /mnt/us/koreader/plugins/kindledesk.koplugin && cp -R ' + stage + '/kindledesk.koplugin/. /mnt/us/koreader/plugins/kindledesk.koplugin/')
+        secret = (ROOT / 'data/api-token.txt').read_bytes()
+        run('cat > /mnt/us/kindle-desk/api-token.txt', secret)
+        assert run('md5sum /mnt/us/kindle-desk/api-token.txt').split()[0] == hashlib.md5(secret).hexdigest()
+        assert stage.startswith('/mnt/us/kindle-desk/deploy-') and len(stage.rsplit('-', 1)[-1]) == 32
+        run('rm -rf ' + shlex.quote(stage))
+        print(f'Installed {len(files)} verified plugin files; collection and tasks preserved.')
     if args.command:
         print(run(args.command))
 finally:

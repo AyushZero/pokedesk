@@ -1,4 +1,4 @@
-# Pokétch for Kindle
+# PokéDesk
 
 A custom landscape e-ink Pokétch with separate Encounter, Weather, Quests, and Party screens. Built for Kindle Basic 2 / 8th generation, firmware 5.16.2.1.1, with WinterBreak2 and KOReader already installed.
 
@@ -23,10 +23,10 @@ After updating, restart KOReader and open **Tools → Pokétch** (formerly Kindl
 - **Encounter:** clock, current habitat, and a wild Pokémon. Tap the Pokémon or **Next** to change it. **Catch** always succeeds and adds it to the local party. Duplicate catches are not added twice.
 - **Weather:** city, current conditions, observation time, source, and update button. Freshness and attribution live here, not along the scenery.
 - **Quests:** tap a Poké Ball to complete/reopen a task. A filled top means complete. Tap the text to edit, **x** to delete with confirmation, **+ Quest** to add, or **Note** to edit the trainer note. Five tasks per page.
-- **Party:** caught Pokémon, six per page. Tap a member to visit it on the Encounter screen. The collection currently has 12 species.
+- **Party:** caught Pokémon, six per page. Tap a member to visit it on the Encounter screen. The collection includes **1,025 species across nine generations** (one default form per species).
 - The small **X** at the top exits and restores the previous reading orientation. Blank space and terrain do not close the app.
 
-A new encounter appears on the five-minute update while open and awake. Edits and confirmation dialogs pause that update. The Encounter clock repaints once a minute. This is not continuous animation.
+A new encounter appears on the five-minute update while open and awake. Encounters favor uncaught species and never repeat the current Pokémon immediately. Edits and confirmation dialogs pause that update. The Encounter clock repaints once a minute. This is not continuous animation.
 
 ## Does the laptop server need to run?
 
@@ -101,7 +101,7 @@ python -m unittest discover -s tests -v
 
 The Python tests cover persistent task changes, stable IDs, rejected invalid edits, note updates, image exports, and weather failures.
 
-`tests/native_poketch.lua` runs from the Kindle's KOReader directory using its LuaJIT runtime. It uses an isolated temporary collection and sample state. It validates all four screens and all twelve companions, bundled font loading, catching and deduplication, persistence, party selection, Poké Ball toggles, pagination, timed/tapped encounters, safe terrain hit bounds, orientation restoration, and corrupt-file preservation. It also produces the screenshots above.
+`tests/native_poketch.lua` runs from the Kindle's KOReader directory using its LuaJIT runtime. It uses an isolated temporary collection and sample state. It validates all four screens and all 1,025 companions, bundled font loading, catching and deduplication, persistence, party selection, Poké Ball toggles, pagination, timed/tapped encounters, safe terrain hit bounds, orientation restoration, and corrupt-file preservation. It also produces the screenshots above.
 
 ## Credits
 
@@ -111,4 +111,11 @@ Pokémon sprites come from [PokeAPI sprites](https://github.com/PokeAPI/sprites)
 
 Built on [KOReader](https://github.com/koreader/koreader), with weather from [Open-Meteo](https://open-meteo.com/en/docs).
 
-This is a local Git repository. No GitHub remote is configured.
+Public repository: [AyushZero/pokedesk](https://github.com/AyushZero/pokedesk).
+
+## Full Pokédex
+
+All 1,025 species currently available in the PokeAPI dataset are included. Gen 1 uses classic monochrome sprites; later generations use standard sprites rendered in grayscale by the e-ink display. Alternate forms and cosmetic variants are not counted as separate species. The whole sprite collection occupies about 1 MiB on disk.
+
+`tools/build_roster.py` downloads and verifies the sprite collection and generates `companions.lua` from PokeAPI names and types. Existing encounter indices are preserved when expanding the collection, and catches are stored by stable species ID. Habitat assignments are themed display choices rather than game encounter-location data.
+
