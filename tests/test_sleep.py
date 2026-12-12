@@ -20,14 +20,14 @@ class SleepTests(unittest.TestCase):
             local manager={event_handlers={Suspend=function() end}}
             function manager:suspend() suspended=suspended+1 end
             function manager:show(t) messages[#messages+1]=t.text end
-            local device={screen={}}
+            local device={screen={getWidth=function() return 800 end,getHeight=function() return 600 end}}
             function device:supportsScreensaver() return supported end
             function require(name)
                 if name=='device' then return device end
                 if name=='ui/uimanager' then return manager end
                 return widget
             end
-            function dofile() return {} end
+            function dofile() return {prepare=function() return true end} end
             io.open=function(path)
                 opened_path=path
                 if image_present then return {close=function() end} end
@@ -42,7 +42,7 @@ class SleepTests(unittest.TestCase):
         self.assertEqual(self.lua.globals().suspended, 1)
         settings = self.lua.globals().saved
         self.assertEqual(settings.screensaver_type, 'random_image')
-        self.assertEqual(settings.screensaver_dir, '/mnt/us/kindle-desk/screensaver')
+        self.assertEqual(settings.screensaver_dir, '/mnt/us/kindle-desk/sleep-screen')
         self.assertFalse(settings.screensaver_show_message)
         self.assertTrue(settings.screensaver_images_crop_to_fit)
         self.assertTrue(settings.screensaver_rotate_auto_for_best_fit)

@@ -31,7 +31,7 @@ After updating, restart KOReader and open **Tools → Pokétch** (formerly Kindl
 
 Place your PNG at `kindle-desk/screensaver/bg.png` on Kindle storage (create the folder if needed). Keep only that image in the folder. For SSH deployment, place `bg.png` in this PC repository's root; the deploy helper validates and copies it automatically. The personal image is excluded from Git and the public repository.
 
-Tap **SLEEP** in the top bar. The first tap configures KOReader's standard screensaver to use that folder, with no added message and automatic rotation/cropping to fill the display. These settings also apply when sleeping with the power button while KOReader is running. Wake returns to the dashboard. Replace `bg.png` to change the picture; KOReader's screensaver settings can restore another sleep style. Full shutdown and sleeping outside KOReader are not controlled by this plugin.
+Tap **SLEEP** in the top bar. PokéDesk prepares a center-cropped grayscale copy in `kindle-desk/sleep-screen/bg.png`, then configures KOReader's standard screensaver to show it with no added message. This also supports older KOReader versions without crop-to-fit. These settings apply when sleeping with the power button while KOReader is running. Wake returns to the dashboard. Replace the source `bg.png` and tap **SLEEP** again to change the picture; KOReader's screensaver settings can restore another sleep style. Full shutdown and sleeping outside KOReader are not controlled by this plugin.
 
 A new encounter appears on the five-minute update while open and awake. Encounters favor uncaught species and never repeat the current Pokémon immediately. Edits and confirmation dialogs pause that update. The Encounter clock repaints once a minute. This is not continuous animation.
 
@@ -125,3 +125,5 @@ Public repository: [AyushZero/pokedesk](https://github.com/AyushZero/pokedesk).
 All 1,025 species currently available in the PokeAPI dataset are included. Gen 1 uses classic monochrome sprites; later generations use standard sprites rendered in grayscale by the e-ink display. Alternate forms and cosmetic variants are not counted as separate species. The whole sprite collection occupies about 1 MiB on disk.
 
 `tools/build_roster.py` downloads and verifies the sprite collection and generates `companions.lua` from PokeAPI names and types. Existing encounter indices are preserved when expanding the collection, and catches are stored by stable species ID. Habitat assignments are themed display choices rather than game encounter-location data.
+
+![Later-generation encounter with Sleep button](docs/screenshots/national-dex.png)

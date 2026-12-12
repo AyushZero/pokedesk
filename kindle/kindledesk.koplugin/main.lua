@@ -96,10 +96,13 @@ function Dashboard:sleep()
     if not Device:supportsScreensaver() or not UIManager.event_handlers.Suspend then
         message('Custom sleep images are not supported by this KOReader/device configuration.'); return false
     end
+    local prepared,err=dofile('/mnt/us/koreader/plugins/kindledesk.koplugin/sleepimage.lua').prepare(
+        image,BASE..'sleep-screen',Screen:getWidth(),Screen:getHeight())
+    if not prepared then message('Unable to prepare sleep image: '..tostring(err)); return false end
     -- Use KOReader's normal screensaver and power-management path. The e-ink
     -- panel retains the image while suspended; no laptop or repaint loop is needed.
     local settings={
-        screensaver_type='random_image', screensaver_dir=BASE..'screensaver',
+        screensaver_type='random_image', screensaver_dir=BASE..'sleep-screen',
         screensaver_show_message=false, screensaver_delay='disable',
         screensaver_stretch_images=false, screensaver_images_crop_to_fit=true,
         screensaver_rotate_auto_for_best_fit=true, screensaver_img_background='white',
