@@ -118,4 +118,3 @@ Public repository: [AyushZero/pokedesk](https://github.com/AyushZero/pokedesk).
 All 1,025 species currently available in the PokeAPI dataset are included. Gen 1 uses classic monochrome sprites; later generations use standard sprites rendered in grayscale by the e-ink display. Alternate forms and cosmetic variants are not counted as separate species. The whole sprite collection occupies about 1 MiB on disk.
 
 `tools/build_roster.py` downloads and verifies the sprite collection and generates `companions.lua` from PokeAPI names and types. Existing encounter indices are preserved when expanding the collection, and catches are stored by stable species ID. Habitat assignments are themed display choices rather than game encounter-location data.
-
