@@ -54,7 +54,7 @@ try:
         run('mkdir -p ' + folder)
         plugin_dir = ROOT / 'kindle/kindledesk.koplugin'
         files = [(p, folder + '/' + p.relative_to(plugin_dir).as_posix())
-                 for p in plugin_dir.rglob('*') if p.is_file() and p.suffix in ('.lua', '.png')]
+                 for p in plugin_dir.rglob('*') if p.is_file() and p.suffix in ('.lua', '.png', '.ttf', '.txt')]
         files += [(ROOT / 'data/api-token.txt', '/mnt/us/kindle-desk/api-token.txt')]
         for local, remote in files:
             run('mkdir -p ' + shlex.quote(remote.rsplit('/', 1)[0]))

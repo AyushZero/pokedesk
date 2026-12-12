@@ -60,6 +60,7 @@ function Scene:paintTo(bb,x,y)
             rect(a+8,65,26,3); rect(a+12,61,18,4); rect(a+18,58,6,3)
         end
     else
+        rect(0,72,760,10,gray)
         for a=0,760,26 do grass(a,60+(a%11)) end
         for a=0,760,48 do grass(a+12,40+(a%9)) end
         if self.biome=='forest' then
@@ -69,12 +70,7 @@ function Scene:paintTo(bb,x,y)
             tree(30,2); tree(690,0)
         end
     end
-    -- A battle dialogue box, kept clear of the scenic edges.
-    rect(190,20,380,48,black); rect(193,23,374,42,white)
-    local label=TextWidget:new{ text=self.caption, face=Font:getFace('cfont',math.floor(16*sx)), max_width=math.floor(350*sx) }
-    label:paintTo(bb,x+math.floor(205*sx),y+math.floor(29*sy)); label:free()
-    local hint=TextWidget:new{ text='Tap your partner to meet another Pokémon.', face=Font:getFace('cfont',math.floor(12*sx)), max_width=math.floor(350*sx) }
-    hint:paintTo(bb,x+math.floor(205*sx),y+math.floor(49*sy)); hint:free()
+
 end
 Theme.Scene=Scene
 local Progress = Widget:extend{}

@@ -1,100 +1,114 @@
-# Kindle Desk
+# Pokétch for Kindle
 
-Interactive desk dashboard for Kindle 8th generation / Basic 2, firmware 5.16.2.1.1, WinterBreak2 and KOReader. The Kindle now uses native KOReader buttons and text rather than a tappable screenshot. The Poké Desk theme opens in 800×600 landscape with a classic Pikachu companion, weather panel, and interactive quest list. Exiting restores the previous reading orientation.
+A custom landscape e-ink Pokétch with separate Encounter, Weather, Quests, and Party screens. Built for Kindle Basic 2 / 8th generation, firmware 5.16.2.1.1, with WinterBreak2 and KOReader already installed.
 
-## Use on the Kindle
+Native touch controls, Press Start 2P headings, VT323 readouts, and Poké Ball checkboxes give it a handheld-game feel. Grass, forest, beach, or cave scenery spans the full screen width and meets the bottom edge. Nothing is written over the terrain.
 
-Restart KOReader after installing an update. Open **Tools → Kindle Desk**.
+## Screenshots
 
-- Tap a checkbox to complete or reopen a task.
-- Tap the task text to edit it with the on-screen keyboard.
-- **+ Quest** creates a task; **×** deletes it after confirmation.
-- Arrow buttons show additional pages of tasks.
-- **Trainer note** edits the desk note.
-- **Update / encounter** fetches tasks and weather and changes the companion; **Leave camp** returns to KOReader.
-- Tapping empty space does nothing. The dashboard refreshes every five minutes while awake.
+These are actual offscreen renders from the Kindle's KOReader runtime, using sample tasks, sample weather, and an isolated test collection. They are not photos of the physical panel and do not represent the user's catches.
 
-Tasks and the note save to the PC immediately. The PC server and Wi-Fi connection must be available for edits. When disconnected, the Kindle can show its last synced data with an OFFLINE label; failed edits are reported rather than queued. A request can block touch input for up to 16 seconds on a network failure. KOReader's sleep settings are unchanged: scheduled wake and unattended power management are not implemented.
+| Encounter | Quests |
+| --- | --- |
+| ![Encounter screen](docs/screenshots/encounter.png) | ![Quests with Poké Ball checkboxes](docs/screenshots/quests.png) |
 
-## PC setup
+| Weather | Party |
+| --- | --- |
+| ![Weather screen](docs/screenshots/weather.png) | ![Caught Pokémon party](docs/screenshots/party.png) |
 
-In PowerShell from this directory:
+## On the Kindle
+
+After updating, restart KOReader and open **Tools → Pokétch** (formerly Kindle Desk).
+
+- **Encounter:** clock, current habitat, and a wild Pokémon. Tap the Pokémon or **Next** to change it. **Catch** always succeeds and adds it to the local party. Duplicate catches are not added twice.
+- **Weather:** city, current conditions, observation time, source, and update button. Freshness and attribution live here, not along the scenery.
+- **Quests:** tap a Poké Ball to complete/reopen a task. A filled top means complete. Tap the text to edit, **x** to delete with confirmation, **+ Quest** to add, or **Note** to edit the trainer note. Five tasks per page.
+- **Party:** caught Pokémon, six per page. Tap a member to visit it on the Encounter screen. The collection currently has 12 species.
+- The small **X** at the top exits and restores the previous reading orientation. Blank space and terrain do not close the app.
+
+A new encounter appears on the five-minute update while open and awake. Edits and confirmation dialogs pause that update. The Encounter clock repaints once a minute. This is not continuous animation.
+
+## Does the laptop server need to run?
+
+**Yes for live weather and task changes.** The Kindle connects to the Python server over Wi-Fi. Keep the laptop awake and connected to the same network.
+
+**No for catching, the party, companion changes, or viewing cached data.** Collection data lives on the Kindle and works offline. The app can open even without a cached server response; weather/tasks then remain unavailable until the server is reachable. Failed task edits are reported, not silently queued.
+
+The server can run hidden in the background, so closing an old PowerShell window does not prove it stopped. From this directory:
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\python -m pip install -r requirements.txt
+.\server.ps1 Status
+.\server.ps1 Start
+.\server.ps1 Stop
 ```
 
-For a fresh installation only, copy `config.example.json` to `config.local.json`, create `data`, and copy `todos.example.json` to `data/todos.json`. Do not overwrite existing personal files when updating.
+`Start` runs it in the background and writes logs to `data/server.stdout.log` and `data/server.stderr.log`. It does not register a Windows startup task. After a reboot, start it again. For a visible foreground server:
 
 ```powershell
 .\.venv\Scripts\python dashboard.py serve --bind 0.0.0.0
 ```
 
-Open http://localhost:8080. Paste the pairing key from `data/api-token.txt` into the browser once per browser session. The browser supports task completion, adding, editing, deleting, note editing, and refresh. The server creates this key automatically. The current setup has the key installed on the Kindle already.
+## Fresh PC installation
 
-Changes from another device appear on the next refresh. The browser and Kindle both refresh automatically every five minutes. Keep the PC awake while using the dashboard. If the PC's Wi-Fi address changes, update `kindle-desk/server-url.txt` on the Kindle. A router DHCP reservation can keep the address stable.
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -r requirements.txt
+Copy-Item config.example.json config.local.json
+New-Item -ItemType Directory -Force data
+Copy-Item todos.example.json data/todos.json
+.\server.ps1 Start
+```
 
-## Configuration and data
+Copy the example files only on a fresh installation; keep existing personal data when updating. Open http://localhost:8080 for the companion browser editor. Paste the key from `data/api-token.txt` to pair that browser session.
 
-Edit `config.local.json` for city, latitude/longitude, timezone, temperature unit, note, and PNG export dimensions. New Delhi and Celsius are the defaults. The city label does not geocode the coordinates automatically.
+The browser editor remains a task-management companion; the Pokétch interface runs natively on the Kindle. Its default bind address is localhost. `--bind 0.0.0.0` exposes it on your LAN. The API needs the pairing key, but the optional legacy `/dashboard.png` export is public on that LAN. Do not expose this development server to the public internet.
 
-Tasks live in `data/todos.json`. Each task has a stable `id`, `text`, and boolean `done` field. Existing tasks without IDs are migrated automatically. Preserve IDs when editing the file manually. Avoid saving the file externally at the same moment as an app edit.
+## Configuration and storage
 
-Open-Meteo weather is cached for 15 minutes. Its observation time is displayed. On API failure, matching cached weather is labelled accordingly. Refreshing tasks does not force another weather API request within that cache period.
+`config.local.json` controls weather city, latitude/longitude, timezone, units, note, and legacy image-export size. New Delhi and Celsius are the defaults. Changing the city label alone does not geocode coordinates.
 
-Personal files, pairing keys, logs, caches, and exported images are git-ignored. The API requires the pairing key. The optional `/dashboard.png` export remains readable without a key, so use this on a trusted private LAN, not a public internet port. The default bind address is localhost; `--bind 0.0.0.0` allows the Kindle to connect.
+| File | Purpose |
+| --- | --- |
+| PC `data/todos.json` | Persistent tasks with stable IDs |
+| PC `data/api-token.txt` | Browser/Kindle pairing key |
+| Kindle `kindle-desk/server-url.txt` | PC image URL; plugin derives the API address |
+| Kindle `kindle-desk/api-token.txt` | Matching pairing key |
+| Kindle `kindle-desk/collection.json` | Current encounter and caught collection |
+| Kindle `kindle-desk/state-cache.json` | Last successful weather/task state |
 
-## Install the KOReader plugin
+Back up `collection.json` to preserve catches. Updating plugin files does not overwrite it. A malformed collection file is preserved and reported instead of silently replaced. Personal files, keys, logs, and caches are excluded from Git.
 
-Copy the entire `kindle/kindledesk.koplugin` directory to the Kindle's `koreader/plugins` directory. Create `kindle-desk` at the Kindle storage root, containing:
+If the PC changes IP address, update `server-url.txt` on the Kindle. A router DHCP reservation can keep it stable. Weather is cached for 15 minutes; task refreshes do not force a new weather API request within that period. KOReader's sleep settings remain in effect; automatic wake and unattended power management are not implemented.
 
-- `server-url.txt`: one line such as `http://YOUR-PC-IP:8080/dashboard.png`.
-- `api-token.txt`: the exact contents of the PC's `data/api-token.txt`.
+## Install or update the Kindle plugin
 
-Safely eject and restart KOReader. No firmware changes or KUAL installation are required.
+Copy the entire `kindle/kindledesk.koplugin` directory, including `assets/fonts`, into the Kindle's `koreader/plugins` directory. Create `kindle-desk` at the visible storage root with:
 
-The old `Kindle Desk.sh` library scriptlet was a diagnostic prototype. It drew the image, but Kindle Home immediately repainted over it. Use the KOReader menu entry for the interactive app. You may remove that old scriptlet from `documents`.
+- `server-url.txt`: for example `http://YOUR-PC-IP:8080/dashboard.png`.
+- `api-token.txt`: contents of the PC's generated `data/api-token.txt`.
 
-To uninstall, remove `koreader/plugins/kindledesk.koplugin` and the `kindle-desk` folder from the Kindle, then restart KOReader. Your saved tasks remain on the PC.
+Safely eject and restart KOReader. The original `Kindle Desk.sh` library scriptlet was a display diagnostic; use **Tools → Pokétch** for this app. KUAL and firmware changes are not needed.
 
-## Development and verification
+For SSH deployment, install `paramiko` into the project's virtual environment. `tools/kindle_remote.py HOST --deploy` uses port 2222, root, KOReader's temporary passwordless mode, and the previously verified host key in `data/known_hosts`. Upload hashes and Lua syntax are verified. Passwordless SSH can be turned off after deployment.
+
+To uninstall, remove the plugin directory and restart KOReader. Keep `kindle-desk/collection.json` if you want to retain catches for a later reinstall.
+
+## Verification
 
 ```powershell
 python -m unittest discover -s tests -v
 ```
 
-Checks cover task migration and stable IDs, persistent add/edit/complete/delete behavior, invalid edits preserving existing data, note updates preserving other configuration, PNG output, and weather failure handling. The running API has been checked for authorization and the complete task lifecycle. The native plugin has been rendered offscreen using this Kindle's installed KOReader runtime and checked for screen overflow and ordinary taps staying open.
+The Python tests cover persistent task changes, stable IDs, rejected invalid edits, note updates, image exports, and weather failures.
 
-For SSH deployment, install `paramiko` into the project virtual environment. `tools/kindle_remote.py` uses an existing verified host key in `data/known_hosts`, port 2222, root, and KOReader's temporarily enabled passwordless mode. `--deploy` uploads the plugin and pairing key, checks upload hashes, and validates Lua syntax. Turn off passwordless SSH after deployment. It is not needed during normal dashboard use.
+`tests/native_poketch.lua` runs from the Kindle's KOReader directory using its LuaJIT runtime. It uses an isolated temporary collection and sample state. It validates all four screens and all twelve companions, bundled font loading, catching and deduplication, persistence, party selection, Poké Ball toggles, pagination, timed/tapped encounters, safe terrain hit bounds, orientation restoration, and corrupt-file preservation. It also produces the screenshots above.
 
-The renderer remains available for image exports:
+## Credits
 
-```powershell
-python dashboard.py render --demo --config config.example.json --todos todos.example.json
-```
+Pokémon sprites come from [PokeAPI sprites](https://github.com/PokeAPI/sprites); rights belong to their respective owners. This is a personal fan project. See [art attribution](kindle/kindledesk.koplugin/assets/ATTRIBUTION.md).
 
-## References
+[Press Start 2P](https://github.com/google/fonts/tree/main/ofl/pressstart2p) and [VT323](https://github.com/google/fonts/tree/main/ofl/vt323) are bundled under the SIL Open Font License; license texts are included beside the font files. Terrain and Poké Ball controls are code-drawn graphics.
 
-- [KOReader](https://github.com/koreader/koreader)
-- [KindleModding scriptlets](https://kindlemodding.org/kindle-dev/scriptlets.html)
-- [WinterBreak2](https://kindlemodding.org/jailbreaking/WinterBreak2/)
-- [Open-Meteo weather API](https://open-meteo.com/en/docs)
+Built on [KOReader](https://github.com/koreader/koreader), with weather from [Open-Meteo](https://open-meteo.com/en/docs).
 
-Local Git repository; no GitHub remote configured.
-
-## Landscape theme
-
-The plugin automatically rotates to landscape while open. Its layout, pagination, blank-space taps, and restoration of the previous orientation have been checked with the Kindle runtime. The artwork is a static companion, not a continuously animated sprite, to suit e-ink refresh behavior.
-
-The source sprite and attribution are in `kindle/kindledesk.koplugin/assets/`. The attempted image-generation prompt and its failed outcome are recorded in `assets/ATTRIBUTION.md`; the installed image comes from PokeAPI.
-
-## Rotating companions and biomes
-
-Tap the Pokémon image to meet the next companion. The 12-member collection cycles without immediate repeats: Pikachu, Squirtle, Bulbasaur, Charmander, Jigglypuff, Psyduck, Eevee, Mewtwo, Snorlax, Dratini, Meowth, and Mew. The last selection is saved on the Kindle in `kindle-desk/companion.txt`.
-
-The five-minute update also advances the companion while the dashboard is open and awake. It waits while a task editor or confirmation is open. Tapping the companion works offline because every sprite is installed locally.
-
-Each companion has an associated grassland, forest, beach, or cave battle scene. Terrain is drawn by native pixel graphics in `theme.lua`. Weather has a condition icon, and the Trainer Quest Log uses a game-style completion bar. Tasks retain all add, edit, completion, and delete controls; there are three tasks per page.
-
-Native checks in `tests/native_biomes.lua` render all twelve sprites and four biome previews, check bounds, exercise companion taps and timed cycling, confirm blank taps do nothing, and check orientation restoration. Run on the Kindle from the KOReader directory with its LuaJIT runtime; this writes preview images but preserves the selected companion and tasks.
+This is a local Git repository. No GitHub remote is configured.

@@ -97,7 +97,8 @@ class Store:
             observed = str(current['time'])
         return dict(tasks=self.tasks(), city=cfg['city'], date=now.strftime('%A, %d %B %Y'),
                     weather=description, weather_time=observed, weather_status=status,
-                    updated=now.strftime('%H:%M'), note=cfg.get('note', ''))
+                    updated=now.strftime('%H:%M'), note=cfg.get('note', ''),
+                    utc_offset_seconds=int(now.utcoffset().total_seconds()))
 
 
 def handler(base, args):
