@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import io
+import json
 import tarfile
 import uuid
 from pathlib import Path
@@ -10,7 +11,6 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import paramiko
 from PIL import Image
-from desk_api import token_for
 
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
@@ -60,7 +60,6 @@ try:
                 if image.format != 'PNG':
                     raise ValueError('bg.png must be a PNG image')
                 image.verify()
-        token_for(ROOT / 'data/api-token.txt')
         plugin_dir = ROOT / 'kindle/kindledesk.koplugin'
         files = [p for p in plugin_dir.rglob('*') if p.is_file() and p.suffix in ('.lua', '.png', '.ttf', '.txt')]
         stage = '/mnt/us/kindle-desk/deploy-' + uuid.uuid4().hex
@@ -81,9 +80,33 @@ try:
         run("cd /mnt/us/koreader && ./luajit -e 'for file in io.lines([[" + stage + "/lua-files]]) do assert(loadfile(file)) end'")
         # All staged files are verified before replacing plugin files. Personal state is outside this directory.
         run('mkdir -p /mnt/us/koreader/plugins/kindledesk.koplugin && cp -R ' + stage + '/kindledesk.koplugin/. /mnt/us/koreader/plugins/kindledesk.koplugin/')
-        secret = (ROOT / 'data/api-token.txt').read_bytes()
-        run('cat > /mnt/us/kindle-desk/api-token.txt', secret)
-        assert run('md5sum /mnt/us/kindle-desk/api-token.txt').split()[0] == hashlib.md5(secret).hexdigest()
+        def install_initial(name, value):
+            payload = json.dumps(value, ensure_ascii=False).encode('utf-8')
+            staged = stage + '/' + name
+            target = '/mnt/us/kindle-desk/' + name
+            run('cat > ' + staged, payload)
+            assert run('md5sum ' + staged).split()[0] == hashlib.md5(payload).hexdigest()
+            run('if [ ! -e ' + target + ' ]; then cp ' + staged + ' ' + target + '; fi')
+
+        # Migrate once; never replace on-device edits on subsequent deployments.
+        config_path = ROOT / 'config.local.json'
+        cfg = json.loads(config_path.read_text(encoding='utf-8')) if config_path.exists() else {}
+        keys = ('city', 'latitude', 'longitude', 'timezone', 'temperature_unit', 'utc_offset_seconds')
+        install_initial('config.json', {key: cfg[key] for key in keys if key in cfg})
+        tasks_path = ROOT / 'data/todos.json'
+        if tasks_path.exists():
+            tasks = json.loads(tasks_path.read_text(encoding='utf-8'))
+            if not isinstance(tasks, list):
+                raise ValueError('Task migration requires a list')
+            ids = set()
+            for task in tasks:
+                if not isinstance(task, dict) or not isinstance(task.get('text'), str) or not isinstance(task.get('done', False), bool):
+                    raise ValueError('Invalid task in migration; source preserved')
+                if not isinstance(task.get('id'), str) or not task['id'] or task['id'] in ids:
+                    task['id'] = uuid.uuid4().hex
+                ids.add(task['id'])
+                task.setdefault('done', False)
+            install_initial('local-data.json', dict(tasks=tasks, note=cfg.get('note', ''), next_id=1))
         if sleep_image.exists():
             destination = '/mnt/us/kindle-desk/screensaver/bg.png'
             run('mkdir -p /mnt/us/kindle-desk/screensaver')

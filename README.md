@@ -2,7 +2,7 @@
 
 A custom landscape e-ink Pokétch with separate Encounter, Weather, Quests, and Party screens. Built for Kindle Basic 2 / 8th generation, firmware 5.16.2.1.1, with WinterBreak2 and KOReader already installed.
 
-Native touch controls, Press Start 2P headings, VT323 readouts, and Poké Ball checkboxes give it a handheld-game feel. Grass, forest, beach, or cave scenery spans the full screen width and meets the bottom edge. Nothing is written over the terrain.
+Runs independently of a laptop: tasks are stored on the Kindle, and weather is fetched directly over Wi-Fi. Native touch controls, Press Start 2P headings, VT323 readouts, and Poké Ball checkboxes give it a handheld-game feel. Grass, forest, beach, or cave scenery spans the full screen width and meets the bottom edge. Nothing is written over the terrain.
 
 ## Screenshots
 
@@ -35,70 +35,49 @@ Tap **SLEEP** in the top bar. PokéDesk prepares a center-cropped grayscale copy
 
 A new encounter appears on the five-minute update while open and awake. Encounters favor uncaught species and never repeat the current Pokémon immediately. Edits and confirmation dialogs pause that update. The Encounter clock repaints once a minute. This is not continuous animation.
 
-## Does the laptop server need to run?
+## No laptop server required
 
-**Yes for live weather and task changes.** The Kindle connects to the Python server over Wi-Fi. Keep the laptop awake and connected to the same network.
+**Tasks, notes, catches, party, and the sleep image work entirely on the Kindle, including offline.** Weather uses the Kindle's Wi-Fi to contact Open-Meteo directly over HTTPS. No pairing key or laptop IP is needed.
 
-**No for catching, the party, companion changes, or viewing cached data.** Collection data lives on the Kindle and works offline. The app can open even without a cached server response; weather/tasks then remain unavailable until the server is reachable. Failed task edits are reported, not silently queued.
+Weather is cached for 15 minutes. If an update fails, the last reading stays visible and is labeled cached. Task edits never wait for a weather request. The first screen opens from local storage, then checks weather; a network request can take up to eight seconds. Updates run while PokéDesk is open and awake, not during sleep.
 
-The server can run hidden in the background, so closing an old PowerShell window does not prove it stopped. From this directory:
+The old Python server and browser editor remain available as legacy tools, but **they no longer synchronize with Kindle tasks**. You can stop the old server with `.\server.ps1 Stop`.
 
-```powershell
-.\server.ps1 Status
-.\server.ps1 Start
-.\server.ps1 Stop
+## Install or update
+
+Copy the entire `kindle/kindledesk.koplugin` directory, including its assets, into `koreader/plugins` on the Kindle. Safely eject and restart KOReader, then open **Tools → Pokétch**. No Python installation or laptop server is required for normal use.
+
+For SSH deployment, the optional PC helper needs Python, Pillow, and Paramiko. `tools/kindle_remote.py HOST --deploy` uses port 2222, root, KOReader's temporary passwordless mode, and a previously verified host key in `data/known_hosts`. Upload hashes and Lua syntax are verified. Passwordless SSH can be turned off after deployment.
+
+On the first SSH deployment, existing PC tasks and the trainer note are copied to local Kindle storage. Existing Kindle `local-data.json` and `config.json` are never overwritten by later deployments. For a manual USB update, the plugin imports the previous Kindle `state-cache.json` on its first launch. Existing catches are preserved. Malformed task/collection files are reported and left untouched.
+
+## Configuration and backups
+
+Edit `kindle-desk/config.json` on Kindle storage to change weather location. If absent, New Delhi and Celsius are used:
+
+```json
+{
+  "city": "New Delhi",
+  "latitude": 28.6139,
+  "longitude": 77.2090,
+  "timezone": "Asia/Kolkata",
+  "temperature_unit": "celsius",
+  "utc_offset_seconds": 19800
+}
 ```
 
-`Start` runs it in the background and writes logs to `data/server.stdout.log` and `data/server.stderr.log`. It does not register a Windows startup task. After a reboot, start it again. For a visible foreground server:
+Changing the city label does not geocode coordinates. Set latitude/longitude and the IANA timezone together; `utc_offset_seconds` is the clock fallback until the first successful weather request. The API supplies the current timezone offset thereafter. Reopen PokéDesk after changing this file.
 
-```powershell
-.\.venv\Scripts\python dashboard.py serve --bind 0.0.0.0
-```
-
-## Fresh PC installation
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python -m pip install -r requirements.txt
-Copy-Item config.example.json config.local.json
-New-Item -ItemType Directory -Force data
-Copy-Item todos.example.json data/todos.json
-.\server.ps1 Start
-```
-
-Copy the example files only on a fresh installation; keep existing personal data when updating. Open http://localhost:8080 for the companion browser editor. Paste the key from `data/api-token.txt` to pair that browser session.
-
-The browser editor remains a task-management companion; the Pokétch interface runs natively on the Kindle. Its default bind address is localhost. `--bind 0.0.0.0` exposes it on your LAN. The API needs the pairing key, but the optional legacy `/dashboard.png` export is public on that LAN. Do not expose this development server to the public internet.
-
-## Configuration and storage
-
-`config.local.json` controls weather city, latitude/longitude, timezone, units, note, and legacy image-export size. New Delhi and Celsius are the defaults. Changing the city label alone does not geocode coordinates.
-
-| File | Purpose |
+| Kindle file | Purpose |
 | --- | --- |
-| PC `data/todos.json` | Persistent tasks with stable IDs |
-| PC `data/api-token.txt` | Browser/Kindle pairing key |
-| Kindle `kindle-desk/server-url.txt` | PC image URL; plugin derives the API address |
-| Kindle `kindle-desk/api-token.txt` | Matching pairing key |
-| Kindle `kindle-desk/collection.json` | Current encounter and caught collection |
-| Kindle `kindle-desk/state-cache.json` | Last successful weather/task state |
+| `kindle-desk/local-data.json` | Tasks, stable IDs, and trainer note |
+| `kindle-desk/config.json` | Weather location and units |
+| `kindle-desk/weather-direct.json` | Cached weather and its location |
+| `kindle-desk/collection.json` | Current encounter and caught collection |
+| `kindle-desk/screensaver/bg.png` | Your original sleep image |
+| `kindle-desk/sleep-screen/bg.png` | Fitted sleep image generated by PokéDesk |
 
-Back up `collection.json` to preserve catches. Updating plugin files does not overwrite it. A malformed collection file is preserved and reported instead of silently replaced. Personal files, keys, logs, and caches are excluded from Git.
-
-If the PC changes IP address, update `server-url.txt` on the Kindle. A router DHCP reservation can keep it stable. Weather is cached for 15 minutes; task refreshes do not force a new weather API request within that period. KOReader's sleep settings remain in effect; automatic wake and unattended power management are not implemented.
-
-## Install or update the Kindle plugin
-
-Copy the entire `kindle/kindledesk.koplugin` directory, including `assets/fonts`, into the Kindle's `koreader/plugins` directory. Create `kindle-desk` at the visible storage root with:
-
-- `server-url.txt`: for example `http://YOUR-PC-IP:8080/dashboard.png`.
-- `api-token.txt`: contents of the PC's generated `data/api-token.txt`.
-
-Safely eject and restart KOReader. The original `Kindle Desk.sh` library scriptlet was a display diagnostic; use **Tools → Pokétch** for this app. KUAL and firmware changes are not needed.
-
-For SSH deployment, install `paramiko` into the project's virtual environment. `tools/kindle_remote.py HOST --deploy` uses port 2222, root, KOReader's temporary passwordless mode, and the previously verified host key in `data/known_hosts`. Upload hashes and Lua syntax are verified. Passwordless SSH can be turned off after deployment.
-
-To uninstall, remove the plugin directory and restart KOReader. Keep `kindle-desk/collection.json` if you want to retain catches for a later reinstall.
+Back up the `kindle-desk` folder to preserve your tasks, catches, and image. Personal data, images, logs, and keys are excluded from Git. The old `server-url.txt` and `api-token.txt` are no longer read by the plugin. To uninstall, remove the plugin directory and restart KOReader; keep `kindle-desk` if you want to restore your data later.
 
 ## Verification
 
@@ -106,7 +85,7 @@ To uninstall, remove the plugin directory and restart KOReader. Keep `kindle-des
 python -m unittest discover -s tests -v
 ```
 
-The Python tests cover persistent task changes, stable IDs, rejected invalid edits, note updates, image exports, and weather failures.
+The Python tests cover the legacy server and renderer. Install optional `lupa` to also run the sleep-control tests. `tests/native_localdata.lua` exercises the standalone task store, migration, failed writes, weather caching, changed locations, and corrupt-file preservation using isolated test files. Run it with KOReader LuaJIT and the optional `live` argument to verify direct HTTPS weather.
 
 `tests/native_poketch.lua` runs from the Kindle's KOReader directory using its LuaJIT runtime. It uses an isolated temporary collection and sample state. It validates all four screens and all 1,025 companions, bundled font loading, catching and deduplication, persistence, party selection, Poké Ball toggles, pagination, timed/tapped encounters, safe terrain hit bounds, orientation restoration, and corrupt-file preservation. It also produces the screenshots above.
 

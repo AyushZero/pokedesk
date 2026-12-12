@@ -62,7 +62,7 @@ function Draw.paint(view,bb,origin_x,origin_y)
     ball(22,19,24,true)
     label('POKETCH',60,20,20,220,'title')
     label(os.date('!%a %d %b',shifted):upper(),310,18,24,180)
-    if view.offline then label('OFFLINE',500,22,17,90) end
+    if view.offline then label('WX OFF',500,22,17,90) end
     button('sleep','SLEEP',600,12,124,38,function() view:sleep() end)
     button('exit','X',740,12,44,38,function() view:onClose() end)
     local tabs={{'encounter','ENCOUNTER'},{'weather','WEATHER'},{'quests','QUESTS'},{'party','PARTY'}}
@@ -97,7 +97,7 @@ function Draw.paint(view,bb,origin_x,origin_y)
         label(rest,54,315,27,690)
         label(view.state.weather_status or '',54,358,20,690)
         label('Observed: '..(view.state.weather_time or '--'),36,413,21,570)
-        label('Open-Meteo / synced '..(view.state.updated or '--'),36,444,20,560)
+        label('Open-Meteo / updated '..(view.state.updated or '--'),36,444,20,560)
         button('refresh-weather','UPDATE',596,428,172,48,function() view:refresh(true) end)
     elseif view.tab=='quests' then
         local tasks=view.state.tasks or {}
